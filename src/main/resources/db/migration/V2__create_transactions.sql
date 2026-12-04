@@ -1,0 +1,16 @@
+CREATE TABLE transactions(
+id UUID PRIMARY KEY,
+reference VARCHAR(50) UNIQUE NOT NULL,
+type VARCHAR(20) NOT NULL CHECK (type IN ('DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'REVERSAL')),
+amount NUMERIC(19,2) NOT NULL CHECK(amount > 0),
+currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVERSED')),
+reversal_of_id UUID REFERENCES transactions(id),
+created_at TIMESTAMPTZ NOT NULL,
+updated_at TIMESTAMPTZ NOT NULL,
+
+CONSTRAINT chk_transaction_reversal CHECK (
+    type <> 'REVERSAL'
+    OR reversal_of_id IS NOT NULL
+)
+);

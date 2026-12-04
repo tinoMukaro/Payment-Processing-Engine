@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.springframework.data.annotation.CreatedDate;
 import zw.co.paymentengine.payment_engine.transaction.enums.TransactionStatus;
 import zw.co.paymentengine.payment_engine.transaction.enums.TransactionType;
 

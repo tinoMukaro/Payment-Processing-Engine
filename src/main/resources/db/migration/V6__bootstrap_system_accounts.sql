@@ -1,0 +1,37 @@
+INSERT INTO accounts (
+    id,
+    account_number,
+    owner_reference,
+    ownership_type,
+    account_type,
+    currency,
+    balance,
+    status,
+    created_at,
+    updated_at
+)
+VALUES
+(
+    gen_random_uuid(),
+    'SYS-CASH-USD',
+    NULL,
+    'SYSTEM',
+    'ASSET',
+    'USD',
+    0.00,
+    'ACTIVE',
+    NOW(),
+    NOW()
+),
+(
+    gen_random_uuid(),
+    'SYS-FEES-USD',
+    NULL,
+    'SYSTEM',
+    'REVENUE',
+    'USD',
+    0.00,
+    'ACTIVE',
+    NOW(),
+    NOW()
+);

@@ -11,6 +11,7 @@ import zw.co.paymentengine.payment_engine.account.enums.AccountType;
 import zw.co.paymentengine.payment_engine.account.enums.OwnershipType;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -69,6 +70,43 @@ public class Account {
         this.ownerReference = ownerReference;
         this.ownershipType = ownershipType;
         this.accountType = accountType;
+    }
+
+    private BigDecimal validateAmount(BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount must be positive");
+        }
+
+        return amount.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    private void applyBalance(BigDecimal newBalance) {
+        if (ownershipType == OwnershipType.USER
+                && newBalance.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalStateException("Insufficient funds");
+        }
+
+        this.balance = newBalance;
+    }
+
+    public void debit(BigDecimal amount) {
+        amount = validateAmount(amount);
+
+        BigDecimal newBalance = accountType.isDebitNormal()
+                ? balance.add(amount)
+                : balance.subtract(amount);
+
+        applyBalance(newBalance);
+    }
+
+    public void credit(BigDecimal amount) {
+        amount = validateAmount(amount);
+
+        BigDecimal newBalance = accountType.isDebitNormal()
+                ? balance.subtract(amount)
+                : balance.add(amount);
+
+        applyBalance(newBalance);
     }
 
 

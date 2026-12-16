@@ -4,7 +4,9 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import zw.co.paymentengine.payment_engine.account.entity.Account;
+import zw.co.paymentengine.payment_engine.account.enums.AccountStatus;
 import zw.co.paymentengine.payment_engine.account.repository.AccountRepository;
+import zw.co.paymentengine.payment_engine.ledger.entity.LedgerEntry;
 import zw.co.paymentengine.payment_engine.ledger.enums.EntryType;
 import zw.co.paymentengine.payment_engine.ledger.repository.LedgerEntryRepository;
 import zw.co.paymentengine.payment_engine.transaction.dto.PostingInstruction;
@@ -27,20 +29,43 @@ public class PostingService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
-//post
-    @Transactional
-    public Transaction post(
-            TransactionType type,
-            BigDecimal amount,
-            List<PostingInstruction> instructions
-    ) {
-        validateInstructions(instructions);
 
-        Map<UUID, Account> accounts = lockAccounts(instructions);
 
-        throw new UnsupportedOperationException("Not implemented yet");
+
+//============================================
+// main method (post)
+//============================================
+@Transactional
+public Transaction post(
+        TransactionType type,
+        BigDecimal amount,
+        List<PostingInstruction> instructions
+) {
+    if (type == null || amount == null
+            || amount.compareTo(BigDecimal.ZERO) <= 0) {
+        throw new IllegalArgumentException("Invalid transaction details");
     }
-//validate
+
+    amount = amount.setScale(2, RoundingMode.UNNECESSARY);
+
+    validateInstructions(instructions);
+
+    Map<UUID, Account> accounts = lockAccounts(instructions);
+
+    validateAccounts(accounts, "USD");
+
+    Transaction transaction = createTransaction(type, amount);
+
+    applyInstructions(transaction, instructions, accounts);
+
+    throw new UnsupportedOperationException("Not implemented yet");
+}
+
+// =================================================
+//    helper functions
+// =================================================
+
+//validate instructions
     private void validateInstructions(
             List<PostingInstruction> instructions
     ) {
@@ -102,4 +127,70 @@ public class PostingService {
 
         return accounts;
     }
+
+    // validate accounts
+    private void validateAccounts(
+            Map<UUID, Account> accounts,
+            String currency
+    ) {
+        for (Account account : accounts.values()) {
+
+            if (account.getStatus() != AccountStatus.ACTIVE) {
+                throw new IllegalStateException(
+                        "Account is not active"
+                );
+            }
+
+            if (!currency.equals(account.getCurrency())) {
+                throw new IllegalArgumentException(
+                        "Account currency mismatch"
+                );
+            }
+        }
+    }
+// create a transaction
+    private Transaction createTransaction(
+            TransactionType type,
+            BigDecimal amount
+    ) {
+        String reference = "TXN-" + UUID.randomUUID();
+
+        Transaction transaction = new Transaction(
+                reference,
+                type,
+                amount
+        );
+
+        return transactionRepository.save(transaction);
+    }
+// apply the instructions
+    private void applyInstructions(
+            Transaction transaction,
+            List<PostingInstruction> instructions,
+            Map<UUID, Account> accounts
+    ) {
+        for (PostingInstruction instruction : instructions) {
+
+            Account account = accounts.get(instruction.accountId());
+
+            BigDecimal amount = instruction.amount()
+                    .setScale(2, RoundingMode.UNNECESSARY);
+
+            if (instruction.entryType() == EntryType.DEBIT) {
+                account.debit(amount);
+            } else {
+                account.credit(amount);
+            }
+
+            LedgerEntry entry = new LedgerEntry(
+                    account,
+                    transaction,
+                    instruction.entryType(),
+                    amount
+            );
+
+            ledgerEntryRepository.save(entry);
+        }
+    }
+
 }

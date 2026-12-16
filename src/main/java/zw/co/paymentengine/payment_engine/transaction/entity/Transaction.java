@@ -64,4 +64,14 @@ public class Transaction {
         this.type = type;
         this.amount = amount;
     }
+
+    public void complete() {
+        if (status != TransactionStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Only pending transactions can be completed"
+            );
+        }
+
+        this.status = TransactionStatus.COMPLETED;
+    }
 }

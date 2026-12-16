@@ -58,7 +58,9 @@ public Transaction post(
 
     applyInstructions(transaction, instructions, accounts);
 
-    throw new UnsupportedOperationException("Not implemented yet");
+    transaction.complete();
+
+    return transaction;
 }
 
 // =================================================
